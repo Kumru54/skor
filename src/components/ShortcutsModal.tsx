@@ -10,12 +10,12 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
   if (!isOpen) return null;
 
   const remoteShortcuts = [
-    { key: 'V+ (Volume Up)', desc: 'Aktif oyuncuya +1 Sayı ekle', highlight: true },
-    { key: 'V- (Volume Down)', desc: 'Aktif oyuncudan -1 Sayı eksilt', highlight: true },
-    { key: 'OK (Enter / Select)', desc: 'Diğer oyuncuya geç (İstekayı bitir ve süreyi sıfırla)', highlight: true },
+    { key: 'V+ / Sağ Ok (→) / Kanal +', desc: 'Aktif oyuncuya +1 Sayı ekle', highlight: true },
+    { key: 'V- / Sol Ok (←) / Kanal -', desc: 'Aktif oyuncudan -1 Sayı eksilt', highlight: true },
+    { key: 'OK (Orta Tuş / Enter)', desc: 'Diğer oyuncuya geç (İstekayı bitir ve süreyi sıfırla)', highlight: true },
     { key: 'Aşağı Ok (↓)', desc: 'Geri Al (Undo - önceki skora dön)', highlight: true },
     { key: 'Yukarı Ok (↑)', desc: 'İleri Al (Redo - sonraki skora dön)', highlight: true },
-    { key: 'HOME Tuşu', desc: 'Ayarlar Menüsü (Bitiş Sayısı, Istaka Sınırı ve IP Bilgisi)', highlight: true },
+    { key: 'MENÜ / AYARLAR / HOME', desc: 'Ayarlar Menüsü (Bitiş Sayısı, Istaka Sınırı ve IP Bilgisi)', highlight: true },
   ];
 
   const keyboardShortcuts = [
@@ -47,7 +47,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         {/* Remote Section */}
         <div className="my-4">
           <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 block mb-2">
-            Televizyon / Sunum Kumandası Tuşları
+            TV Stick / Sunum Kumandası Tuşları
           </span>
           <div className="space-y-2">
             {remoteShortcuts.map((sc, i) => (
@@ -62,6 +62,9 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
               </div>
             ))}
           </div>
+          <p className="mt-2.5 text-[11px] text-neutral-400 leading-relaxed">
+            Not: Bazı TV Stick kumandalarında V+ / V- tuşları doğrudan TV sesini (IR/CEC) kontrol ettiği için Android cihaza sinyal göndermez. Bu durumda kumandadaki <strong className="text-emerald-300">Sağ (→) / Sol (←)</strong> veya <strong className="text-emerald-300">Kanal +/-</strong> tuşları ile sayı yazabilirsiniz.
+          </p>
         </div>
 
         {/* Keyboard Section */}

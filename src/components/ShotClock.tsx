@@ -88,8 +88,8 @@ export const ShotClock: React.FC<ShotClockProps> = ({
       </div>
 
       {/* Large Circular Clock Graphic */}
-      <div className="relative w-36 h-36 md:w-40 md:h-40 flex items-center justify-center my-2">
-        <svg className="w-full h-full -rotate-90" viewBox="0 0 136 136">
+      <div className="relative w-28 h-28 lg:w-36 lg:h-36 xl:w-40 xl:h-40 flex items-center justify-center my-2">
+        <svg className="w-full h-full" style={{ transform: 'rotate(-90deg)' }} viewBox="0 0 136 136">
           {/* Background Track */}
           <circle
             cx="68"
@@ -117,7 +117,7 @@ export const ShotClock: React.FC<ShotClockProps> = ({
         {/* Center Numbers */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span
-            className={`font-scoreboard text-6xl md:text-7xl font-extrabold tracking-tight tabular-nums transition-colors ${textColorClass}`}
+            className={`font-scoreboard text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight tabular-nums transition-colors ${textColorClass}`}
             style={{ textShadow: secondsLeft <= 5 ? '0 0 20px rgba(239, 68, 68, 0.6)' : 'none' }}
           >
             {secondsLeft}

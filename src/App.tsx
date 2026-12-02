@@ -54,6 +54,16 @@ import {
   resolveApiBaseUrl,
 } from './utils/network';
 
+declare global {
+  interface Window {
+    __handleTvRemoteKey?: (action: string) => void;
+    AndroidRemote?: {
+      setInterceptRemoteKeys?: (intercept: boolean) => void;
+      setModalOpen?: (isOpen: boolean) => void;
+    };
+  }
+}
+
 export default function App() {
   // Load state or fallback
   const [match, setMatch] = useState<MatchState>(() => {
@@ -558,7 +568,109 @@ export default function App() {
     setIsWinnerOpen(true);
   }, []);
 
-  // Global Keyboard & Remote Control Shortcuts
+  const isAnyModalOpen =
+    isSheetOpen ||
+    isSettingsOpen ||
+    isHistoryOpen ||
+    isShortcutsOpen ||
+    isWinnerOpen ||
+    isShootoutOpen ||
+    isRemoteConnectOpen;
+
+  const closeAllModals = useCallback(() => {
+    setIsSheetOpen(false);
+    setIsSettingsOpen(false);
+    setIsHistoryOpen(false);
+    setIsShortcutsOpen(false);
+    setIsWinnerOpen(false);
+    setIsShootoutOpen(false);
+    setIsRemoteConnectOpen(false);
+  }, []);
+
+  // Sync TV Stick native Android key interception state
+  useEffect(() => {
+    const syncAndroidRemoteBridge = () => {
+      const activeEl = document.activeElement;
+      const isEditingText = Boolean(
+        activeEl &&
+          (activeEl.tagName === 'INPUT' ||
+            activeEl.tagName === 'TEXTAREA' ||
+            activeEl.tagName === 'SELECT' ||
+            (activeEl instanceof HTMLElement && activeEl.isContentEditable))
+      );
+      const shouldIntercept =
+        viewMode === 'scoreboard' && !isAnyModalOpen && !isEditingText;
+
+      window.AndroidRemote?.setModalOpen?.(isAnyModalOpen);
+      window.AndroidRemote?.setInterceptRemoteKeys?.(shouldIntercept);
+    };
+
+    syncAndroidRemoteBridge();
+    document.addEventListener('focusin', syncAndroidRemoteBridge);
+    document.addEventListener('focusout', syncAndroidRemoteBridge);
+    return () => {
+      document.removeEventListener('focusin', syncAndroidRemoteBridge);
+      document.removeEventListener('focusout', syncAndroidRemoteBridge);
+    };
+  }, [isAnyModalOpen, viewMode]);
+
+  // Direct handler called by Android TV Stick native dispatchKeyEvent bridge
+  useEffect(() => {
+    window.__handleTvRemoteKey = (action: string) => {
+      if (action === 'CLOSE_MODAL') {
+        closeAllModals();
+        return;
+      }
+      if (action === 'TOGGLE_SETTINGS') {
+        if (viewMode === 'scoreboard') {
+          setIsSettingsOpen((prev) => !prev);
+        }
+        return;
+      }
+
+      if (viewMode !== 'scoreboard' || isAnyModalOpen) {
+        return;
+      }
+
+      switch (action) {
+        case 'ADD_POINT':
+          handleAddPoint(1);
+          break;
+        case 'SUB_POINT':
+          handleAddPoint(-1);
+          break;
+        case 'OK':
+          handleEndTurn();
+          break;
+        case 'UNDO':
+          handleUndo();
+          break;
+        case 'REDO':
+          handleRedo();
+          break;
+        case 'TOGGLE_CLOCK':
+          if (match.settings.shotClockSeconds > 0) {
+            setIsClockRunning((prev) => !prev);
+          }
+          break;
+      }
+    };
+
+    return () => {
+      delete window.__handleTvRemoteKey;
+    };
+  }, [
+    viewMode,
+    isAnyModalOpen,
+    closeAllModals,
+    handleAddPoint,
+    handleEndTurn,
+    handleUndo,
+    handleRedo,
+    match.settings.shotClockSeconds,
+  ]);
+
+  // Global Keyboard & Remote Control Shortcuts (PC, PWA, TV Browser & Older WebViews)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't intercept when user is typing in an input
@@ -567,60 +679,137 @@ export default function App() {
         activeEl &&
         (activeEl.tagName === 'INPUT' ||
           activeEl.tagName === 'TEXTAREA' ||
+          activeEl.tagName === 'SELECT' ||
           (activeEl instanceof HTMLElement && activeEl.isContentEditable))
       ) {
         return;
       }
 
-      const key = e.key;
-      const code = e.code;
+      const key = e.key || '';
+      const code = e.code || '';
+      const keyCode = e.keyCode || e.which || 0;
 
-      // HOME Tuşu -> Ayarlar Menüsünü Aç / Kapat
-      if (key === 'Home' || code === 'Home' || key === 'BrowserHome') {
+      // ESC / GoBack -> Açık pencereyi kapat
+      if (key === 'Escape' || key === 'GoBack' || keyCode === 27) {
+        if (isAnyModalOpen) {
+          e.preventDefault();
+          closeAllModals();
+        }
+        return;
+      }
+
+      if (viewMode !== 'scoreboard') {
+        return;
+      }
+
+      // HOME / MENU / SETTINGS Tuşu -> Ayarlar Menüsünü Aç / Kapat
+      if (
+        key === 'Home' ||
+        code === 'Home' ||
+        key === 'BrowserHome' ||
+        key === 'ContextMenu' ||
+        key === 'Menu' ||
+        key === 'Settings' ||
+        key === 'Info' ||
+        key === 'F10' ||
+        keyCode === 36 ||
+        keyCode === 82 ||
+        keyCode === 93 ||
+        keyCode === 121
+      ) {
         e.preventDefault();
         setIsSettingsOpen((prev) => !prev);
         return;
       }
 
+      // Modal açıkken arka planda skor değişimini engelle
+      if (isAnyModalOpen) {
+        return;
+      }
+
       // Aşağı Ok (ArrowDown) -> Geri Al (Undo)
-      if (key === 'ArrowDown' || (e.ctrlKey && (key === 'z' || key === 'Z'))) {
+      if (
+        key === 'ArrowDown' ||
+        code === 'ArrowDown' ||
+        keyCode === 40 ||
+        (e.ctrlKey && (key === 'z' || key === 'Z'))
+      ) {
         e.preventDefault();
         handleUndo();
         return;
       }
 
       // Yukarı Ok (ArrowUp) -> İleri Al (Redo)
-      if (key === 'ArrowUp' || (e.ctrlKey && (key === 'y' || key === 'Y'))) {
+      if (
+        key === 'ArrowUp' ||
+        code === 'ArrowUp' ||
+        keyCode === 38 ||
+        (e.ctrlKey && (key === 'y' || key === 'Y'))
+      ) {
         e.preventDefault();
         handleRedo();
         return;
       }
 
-      // Remote V+ (Volume Up) -> +1 Sayı Ekle
+      // Remote V+ / Sağ Ok / Kanal+ -> +1 Sayı Ekle
       if (
         key === 'AudioVolumeUp' ||
         key === 'VolumeUp' ||
         code === 'AudioVolumeUp' ||
+        key === 'ChannelUp' ||
+        key === 'PageUp' ||
+        code === 'PageUp' ||
+        key === 'ArrowRight' ||
+        code === 'ArrowRight' ||
+        key === 'MediaTrackNext' ||
         key === '+' ||
         key === '=' ||
         code === 'NumpadAdd' ||
         key === ' ' ||
-        code === 'Space'
+        code === 'Space' ||
+        keyCode === 24 ||
+        keyCode === 32 ||
+        keyCode === 33 ||
+        keyCode === 39 ||
+        keyCode === 107 ||
+        keyCode === 166 ||
+        keyCode === 175 ||
+        keyCode === 176 ||
+        keyCode === 183 ||
+        keyCode === 187 ||
+        keyCode === 427
       ) {
         e.preventDefault();
         handleAddPoint(1);
         return;
       }
 
-      // Remote V- (Volume Down) -> -1 Sayı Eksilt
+      // Remote V- / Sol Ok / Kanal- -> -1 Sayı Eksilt
       if (
         key === 'AudioVolumeDown' ||
         key === 'VolumeDown' ||
         code === 'AudioVolumeDown' ||
+        key === 'ChannelDown' ||
+        key === 'PageDown' ||
+        code === 'PageDown' ||
+        key === 'ArrowLeft' ||
+        code === 'ArrowLeft' ||
+        key === 'MediaTrackPrevious' ||
         key === '-' ||
         key === '_' ||
         code === 'NumpadSubtract' ||
-        key === 'Backspace'
+        key === 'Backspace' ||
+        keyCode === 8 ||
+        keyCode === 25 ||
+        keyCode === 34 ||
+        keyCode === 37 ||
+        keyCode === 109 ||
+        keyCode === 167 ||
+        keyCode === 174 ||
+        keyCode === 177 ||
+        keyCode === 182 ||
+        keyCode === 189 ||
+        keyCode === 428
       ) {
         e.preventDefault();
         handleAddPoint(-1);
@@ -635,7 +824,12 @@ export default function App() {
         key === 'Select' ||
         code === 'Select' ||
         key === 'Ok' ||
-        key === 'OK'
+        key === 'OK' ||
+        key === 'Accept' ||
+        keyCode === 13 ||
+        keyCode === 23 ||
+        keyCode === 66 ||
+        keyCode === 160
       ) {
         e.preventDefault();
         handleEndTurn();
@@ -676,6 +870,9 @@ export default function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    viewMode,
+    isAnyModalOpen,
+    closeAllModals,
     match.players,
     match.activePlayerIndex,
     match.settings.shotClockSeconds,
@@ -857,9 +1054,9 @@ export default function App() {
         )}
 
         {/* Primary 3-Column Arena Layout: Player 1 | Center Console & Shot Clock | Player 2 */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch flex-1">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 lg:gap-6 items-stretch flex-1">
           {/* Column 1: Player 1 (White Ball) */}
-          <div className="lg:col-span-5 flex flex-col">
+          <div className="md:col-span-5 flex flex-col">
             <PlayerCard
               player={p1}
               playerIndex={0}
@@ -874,9 +1071,9 @@ export default function App() {
           </div>
 
           {/* Column 2: Center Referee Console & Shot Clock */}
-          <div className="lg:col-span-2 flex flex-col items-stretch justify-center gap-4 p-4 rounded-3xl bg-neutral-950/60 border border-neutral-800/80">
+          <div className="md:col-span-2 flex flex-col items-stretch justify-center gap-3 md:gap-4 p-3 md:p-3.5 lg:p-4 rounded-3xl bg-neutral-950/60 border border-neutral-800/80">
             {/* Inning Indicator & Current Run (Seri) Card */}
-            <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-neutral-900/90 border border-neutral-800 shadow-sm">
+            <div className="flex flex-col items-center justify-center p-3 md:p-3.5 lg:p-4 rounded-2xl bg-neutral-900/90 border border-neutral-800 shadow-sm">
               <span className="text-[11px] font-bold uppercase tracking-widest text-neutral-400">
                 Mevcut İsteka
               </span>
@@ -960,7 +1157,7 @@ export default function App() {
           </div>
 
           {/* Column 3: Player 2 (Yellow Ball) */}
-          <div className="lg:col-span-5 flex flex-col">
+          <div className="md:col-span-5 flex flex-col">
             <PlayerCard
               player={p2}
               playerIndex={1}
@@ -1014,7 +1211,7 @@ export default function App() {
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-neutral-400 text-[11px]">
             <span>
-              <kbd className="px-1.5 py-0.5 bg-neutral-900 border border-neutral-800 rounded font-mono text-emerald-400 font-bold">V+</kbd> / <kbd className="px-1.5 py-0.5 bg-neutral-900 border border-neutral-800 rounded font-mono text-red-400 font-bold">V-</kbd> = Sayı
+              <kbd className="px-1.5 py-0.5 bg-neutral-900 border border-neutral-800 rounded font-mono text-emerald-400 font-bold">V+ / →</kbd> / <kbd className="px-1.5 py-0.5 bg-neutral-900 border border-neutral-800 rounded font-mono text-red-400 font-bold">V- / ←</kbd> = Sayı
             </span>
             <span>·</span>
             <span>
@@ -1030,7 +1227,7 @@ export default function App() {
             </span>
             <span>·</span>
             <span>
-              <kbd className="px-1.5 py-0.5 bg-neutral-900 border border-neutral-800 rounded font-mono text-amber-400 font-bold">HOME</kbd> = Ayarlar & IP
+              <kbd className="px-1.5 py-0.5 bg-neutral-900 border border-neutral-800 rounded font-mono text-amber-400 font-bold">MENÜ / HOME</kbd> = Ayarlar & IP
             </span>
           </div>
         </div>

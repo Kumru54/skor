@@ -36,6 +36,16 @@ npm run build
    adb -s 192.168.1.7:5555 install -r app-debug.apk
    ```
 
-## 3. Bilgisayardan Bağlantı
+## 3. TV Stick Kumanda Desteği (V+ / V- / Ok Tuşları)
+`android-apk-kit/CapacitorMainActivity.java` (ve bağımsız `MainActivity.java`) dosyası artık Android TV Stick kumandasındaki `V+`, `V-`, `OK (Orta)`, `Sağ/Sol/Yukarı/Aşağı Ok`, `Kanal +/-` ve `Menü` tuşlarını Android ses/odak sisteminden önce yakalayıp doğrudan skorboarda iletir:
+- **V+ / Sağ Ok (→) / Kanal +**: Aktif oyuncuya **+1 Sayı**
+- **V- / Sol Ok (←) / Kanal -**: Aktif oyuncudan **-1 Sayı**
+- **OK / Orta Tuş**: Sırayı diğer oyuncuya geçir (İstekayı bitir)
+- **Aşağı Ok (↓) / Yukarı Ok (↑)**: Geri Al / İleri Al
+- **Menü / Ayarlar Tuşu**: Ayarlar ve IP penceresini aç/kapat (pencere açıkken **Geri / Back** tuşu pencereyi kapatır)
+
+> **Önemli:** Eski APK üzerine bu özelliği almak için `npm run build && npx cap sync android` çalıştırdıktan sonra mutlaka güncellenmiş `android-apk-kit/CapacitorMainActivity.java` dosyasını `android/app/src/main/java/com/bilardo/skorboard/MainActivity.java` üzerine kopyalayıp APK'yı yeniden derleyin.
+
+## 4. Bilgisayardan Bağlantı
 - Cihazda uygulama açıldığında **Ayarlar** veya **Uzaktan Bağlantı / IP** penceresinde cihazın gerçek yerel IP adresi (ör. `http://192.168.1.7:3000/?mode=remote`) görünür.
 - Bilgisayarınızdan bu adrese bağlanarak oyuncu isimlerini ve skoru anlık yönetebilirsiniz.

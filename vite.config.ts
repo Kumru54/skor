@@ -12,9 +12,37 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+function unwrapPseudoFunction(selector: string, fnName: string): string {
+  const token = `:${fnName}(`;
+  let out = selector;
+  let guard = 0;
+  while (out.includes(token) && guard++ < 20) {
+    const start = out.indexOf(token);
+    let depth = 0;
+    let end = -1;
+    for (let i = start + token.length - 1; i < out.length; i++) {
+      if (out[i] === '(') depth++;
+      else if (out[i] === ')') {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    if (end === -1) break;
+    const inner = out.slice(start + token.length, end);
+    // Only unwrap simple single-branch selectors cleanly
+    const replacement = inner.includes(',') ? inner.split(',')[0].trim() : inner;
+    out = out.slice(0, start) + replacement + out.slice(end + 1);
+  }
+  return out;
+}
+
 /**
- * Downlevels Tailwind v4 CSS features (@layer, oklch(), color-mix())
- * so older Android 11 / armeabi-v7a System WebViews (Chrome 68+) render all colors & layout properly.
+ * Downlevels Tailwind v4 CSS features (@layer, oklch(), color-mix(), in oklab,
+ * @supports -webkit-hyphens root defaults, :where/:is) so older Android 11 /
+ * armeabi-v7a System WebViews (Chrome 61+) render all colors, borders, gradients & layout properly.
  */
 function legacyCssCompatPlugin(): Plugin {
   const processor = postcss([
@@ -35,7 +63,42 @@ function legacyCssCompatPlugin(): Plugin {
               ? file.source
               : Buffer.from(file.source).toString('utf8');
           const result = await processor.process(cssText, { from: file.fileName });
-          file.source = result.css;
+          const root = postcss.parse(result.css);
+
+          root.walkAtRules((atRule) => {
+            if (atRule.name === 'supports') {
+              // Unwrap Tailwind's root --tw-* variable defaults block
+              if (
+                atRule.params.includes('-webkit-hyphens') ||
+                atRule.params.includes('-moz-orient')
+              ) {
+                atRule.replaceWith(...(atRule.nodes || []));
+              } else if (atRule.params.includes('color-mix(')) {
+                // Remove color-mix @supports overrides (rgba fallback is already emitted before it)
+                atRule.remove();
+              }
+            }
+          });
+
+          root.walkDecls((decl) => {
+            if (decl.value.includes(' in oklab') || decl.value.includes(' in oklch') || decl.value.includes(' in lab') || decl.value.includes(' in lch') || decl.value.includes(' in hsl') || decl.value.includes(' in srgb')) {
+              decl.value = decl.value.replace(/\s+in\s+(oklab|oklch|lab|lch|hsl|srgb)\b/g, '');
+            }
+            if (decl.prop === '--tw-ring-offset-width' && decl.value.trim() === '0') {
+              decl.value = '0px';
+            }
+          });
+
+          root.walkRules((rule) => {
+            if (rule.selector.includes(':where(') || rule.selector.includes(':is(')) {
+              // Keep standard CSS selectors without :where/:is for Chrome < 88
+              let sel = unwrapPseudoFunction(rule.selector, 'where');
+              sel = unwrapPseudoFunction(sel, 'is');
+              rule.selector = sel;
+            }
+          });
+
+          file.source = root.toString();
         }
       }
     },

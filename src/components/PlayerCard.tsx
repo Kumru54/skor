@@ -111,7 +111,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
 
   return (
     <div
-      className={`relative flex flex-col justify-between rounded-3xl p-6 md:p-8 transition-all duration-300 border overflow-hidden flex-1 ${
+      className={`relative flex flex-col justify-between rounded-3xl p-4 sm:p-5 lg:p-7 xl:p-8 transition-all duration-300 border overflow-hidden flex-1 ${
         isActive ? theme.cardBgActive : theme.cardBgInactive
       }`}
     >
@@ -218,7 +218,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         {/* Giant Score Display */}
         <div className="relative group select-none my-2">
           <span
-            className={`font-scoreboard text-9xl md:text-[11rem] lg:text-[13rem] leading-none font-black tracking-tight tabular-nums transition-colors ${theme.scoreColor}`}
+            className={`font-scoreboard text-8xl sm:text-9xl md:text-[7.5rem] lg:text-[10.5rem] xl:text-[13rem] leading-none font-black tracking-tight tabular-nums transition-colors ${theme.scoreColor}`}
             style={{ textShadow: theme.scoreShadow }}
           >
             {player.score}
