@@ -1,18 +1,25 @@
-# Android 11 (`armeabi-v7a`) APK Kurulum ve Güncelleme Rehberi
+# Android 11 (`armeabi-v7a`) ve TV Stick APK Kurulum Rehberi
 
-Bu proje, **Android 11 / `armeabi-v7a`** TV Box ve tabletlerdeki eski sistem WebView'larının (`Chrome 61+`) beyaz ekran ve `SyntaxError: Unexpected token ?` hatası vermemesi için **ES2015 + Legacy Polyfill + CSS Uyumluluk** modu ile derlenecek şekilde güncellendi.
+Bu proje, **Android 11 / `armeabi-v7a`** TV Stick ve tabletlerdeki eski sistem WebView'larının (`Chrome 61+`) beyaz ekran ve `SyntaxError: Unexpected token ?` hatası vermemesi için **ES2015 + Legacy Polyfill + CSS Uyumluluk** modu ile derlenecek şekilde güncellendi.
 
-## 1. Web Derlemesini Yenileyin
+## 0. GitHub Actions ile Otomatik APK Alma (En Kolay Yöntem)
+Projeye `.github/workflows/build-android-apk.yml` iş akışı eklendi:
+1. Projeyi GitHub deponuza gönderin (**Push**).
+2. GitHub'da **Actions** sekmesine girip **Android APK Olustur** iş akışını çalıştırın (veya her `push` ile otomatik çalışır).
+3. İşlem bitince sayfanın altındaki **Artifacts > `3-bant-skorboard-debug-apk`** bağlantısından hazır APK'yı indirin.
+   - Bu iş akışı `CapacitorMainActivity.java` (TV Stick kumanda yakalama), `LocalScoreboardServer.java`, `armeabi-v7a` ve Android TV `LEANBACK_LAUNCHER` ayarlarını **otomatik** uygular. (Daha önce GitHub'da kendi iş akışınızla derlediyseniz Capacitor boş `MainActivity.java` ürettiği için kumanda tuşları çalışmamış olabilir.)
+
+## 1. Elle Yerel Web Derlemesi
 Proje klasöründe terminalden şu komutları çalıştırın:
 ```bash
 npm install
 npm run build
 ```
 
-## 2. Capacitor ile APK Alıyorsanız (Önerilen)
+## 2. Elle Capacitor ile APK Alıyorsanız
 1. Kök dizindeki `capacitor.config.json` dosyası hazır (`"androidScheme": "http"`, `"cleartext": true`).
 2. `npx cap sync android` çalıştırın.
-3. Cihaz kendi Wi-Fi IP'sinden (`192.168.1.7:3000`) bilgisayardan isim değişikliği alabilsin diye:
+3. Cihaz kendi Wi-Fi IP'sinden (`192.168.1.7:3000`) bilgisayardan isim değişikliği alabilsin ve TV Stick kumanda tuşları (`V+`/`V-`/`OK`/Ok tuşları) çalışsın diye:
    - `android-apk-kit/LocalScoreboardServer.java` dosyasını `android/app/src/main/java/com/bilardo/skorboard/` klasörüne kopyalayın.
    - `android-apk-kit/CapacitorMainActivity.java` dosyasının adını **`MainActivity.java`** yapıp `android/app/src/main/java/com/bilardo/skorboard/MainActivity.java` üzerine kopyalayın.
 4. `android/app/build.gradle` içinde `defaultConfig` bloğuna `armeabi-v7a` desteğini ekleyin:

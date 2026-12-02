@@ -867,8 +867,17 @@ export default function App() {
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    if (viewMode === 'scoreboard' && !isAnyModalOpen) {
+      if (document.body) {
+        document.body.tabIndex = -1;
+        if (!document.activeElement || document.activeElement === document.documentElement) {
+          document.body.focus({ preventScroll: true });
+        }
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => document.removeEventListener('keydown', handleKeyDown, true);
   }, [
     viewMode,
     isAnyModalOpen,
