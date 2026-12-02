@@ -49,3 +49,10 @@ jobs:
         with:
           name: skor-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Sync Capacitor Android
+        run: |
+                npm install --no-save --legacy-peer-deps @capacitor/cli @capacitor/android
+                if [ ! -d "android" ]; then
+                  npx cap add android
+                fi
+                npx cap sync android
