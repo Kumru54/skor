@@ -1,0 +1,6 @@
+{
+  "name": "3 Bant Bilardo Skorboard",
+  "description": "3 top ve 3 bant bilardo için profesyonel turnuva skorboardu, şut saati (shot clock), mola takibi ve detaylı maç istatistikleri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#065f46" />
+      <stop offset="55%" stop-color="#091914" />
+      <stop offset="100%" stop-color="#09090b" />
+    </radialGradient>
+    <radialGradient id="whiteBall" cx="35%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="65%" stop-color="#e2e8f0" />
+      <stop offset="100%" stop-color="#64748b" />
+    </radialGradient>
+    <radialGradient id="yellowBall" cx="35%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="55%" stop-color="#facc15" />
+      <stop offset="100%" stop-color="#a16207" />
+    </radialGradient>
+    <radialGradient id="redBall" cx="35%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#fca5a5" />
+      <stop offset="45%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#7f1d1d" />
+    </radialGradient>
+  </defs>
+
+  <!-- Rounded Badge Background -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGlow)" />
+  <rect x="8" y="8" width="496" height="496" rx="100" fill="none" stroke="#10b981" stroke-opacity="0.3" stroke-width="6" />
+
+  <!-- Subtle Cue Rail Accent -->
+  <circle cx="256" cy="256" r="186" fill="none" stroke="#10b981" stroke-opacity="0.18" stroke-width="3" />
+
+  <!-- White Ball (Top Left) -->
+  <circle cx="176" cy="200" r="82" fill="url(#whiteBall)" />
+  <ellipse cx="148" cy="170" rx="22" ry="13" transform="rotate(-30 148 170)" fill="#ffffff" fill-opacity="0.8" />
+  <circle cx="204" cy="216" r="7" fill="#dc2626" fill-opacity="0.85" />
+
+  <!-- Yellow Ball (Top Right) -->
+  <circle cx="336" cy="200" r="82" fill="url(#yellowBall)" />
+  <ellipse cx="308" cy="170" rx="22" ry="13" transform="rotate(-30 308 170)" fill="#ffffff" fill-opacity="0.7" />
+  <circle cx="364" cy="216" r="7" fill="#dc2626" fill-opacity="0.85" />
+
+  <!-- Red Ball (Bottom Center Foreground) -->
+  <circle cx="256" cy="322" r="88" fill="url(#redBall)" />
+  <ellipse cx="226" cy="290" rx="24" ry="14" transform="rotate(-30 226 290)" fill="#ffffff" fill-opacity="0.65" />
+</svg>

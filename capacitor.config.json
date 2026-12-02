@@ -1,0 +1,12 @@
+{
+  "appId": "com.bilardo.skorboard",
+  "appName": "3 Bant Skorboard",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
