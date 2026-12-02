@@ -32,7 +32,7 @@ jobs:
 
       - name: Sync Capacitor Android
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/cli @capacitor/android
+          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx --no-install cap --version
           if [ ! -d "android" ]; then
             npx --no-install cap add android
